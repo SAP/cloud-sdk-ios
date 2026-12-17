@@ -83,46 +83,75 @@ else
   echo "ERROR !!!!"
 fi
 
+# Verify a downloaded zip against the Nexus .sha256 sidecar before trusting it.
+# Aborts the script if the digests do not match.
+verify_and_checksum() {
+  local zipfile="$1"
+  local url="$2"
+  local expected
+  expected=$(curl -n -L -f --silent --max-time 30 "${url}.sha256" | tr -d '[:space:]')
+  if [[ -z "$expected" || ${#expected} -ne 64 ]]; then
+    echo "ERROR: could not fetch .sha256 sidecar for $zipfile — aborting"
+    rm -f "$zipfile" && exit 1
+  fi
+  local actual
+  actual=$(swift package compute-checksum "$zipfile")
+  if [[ "$actual" != "$expected" ]]; then
+    echo "ERROR: checksum mismatch for $zipfile"
+    echo "  expected (Nexus sidecar): $expected"
+    echo "  actual   (local file):   $actual"
+    rm -f "$zipfile" && exit 1
+  fi
+  echo "$actual"
+}
+
 # Compute checksums
-echo "Downloading: $ROOT_URL/SAPCommon/$VERSION/SAPCommon-$VERSION-Release.xcframework.zip"
-curl -n -L -f $ROOT_URL/SAPCommon/$VERSION/SAPCommon-$VERSION-Release.xcframework.zip --output SAPCommon.zip
-CHECKSUM=$(swift package compute-checksum SAPCommon.zip)
+URL="$ROOT_URL/SAPCommon/$VERSION/SAPCommon-$VERSION-Release.xcframework.zip"
+echo "Downloading: $URL"
+curl -n -L -f "$URL" --output SAPCommon.zip
+CHECKSUM=$(verify_and_checksum SAPCommon.zip "$URL")
 sed "s#let sapCommonChecksum.*#let sapCommonChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
 mv tmp.swift Package.swift
 
-echo "Downloading: $ROOT_URL/SAPFiori/$VERSION/SAPFiori-$VERSION-Release.xcframework.zip"
-curl -n -L -f $ROOT_URL/SAPFiori/$VERSION/SAPFiori-$VERSION-Release.xcframework.zip --output SAPFiori.zip
-CHECKSUM=$(swift package compute-checksum SAPFiori.zip)
+URL="$ROOT_URL/SAPFiori/$VERSION/SAPFiori-$VERSION-Release.xcframework.zip"
+echo "Downloading: $URL"
+curl -n -L -f "$URL" --output SAPFiori.zip
+CHECKSUM=$(verify_and_checksum SAPFiori.zip "$URL")
 sed "s#let sapFioriChecksum.*#let sapFioriChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
 mv tmp.swift Package.swift
 
-echo "Downloading: $ROOT_URL/SAPFioriFlows/$VERSION/SAPFioriFlows-$VERSION-Release.xcframework.zip"
-curl -n -L -f $ROOT_URL/SAPFioriFlows/$VERSION/SAPFioriFlows-$VERSION-Release.xcframework.zip --output SAPFioriFlows.zip
-CHECKSUM=$(swift package compute-checksum SAPFioriFlows.zip)
+URL="$ROOT_URL/SAPFioriFlows/$VERSION/SAPFioriFlows-$VERSION-Release.xcframework.zip"
+echo "Downloading: $URL"
+curl -n -L -f "$URL" --output SAPFioriFlows.zip
+CHECKSUM=$(verify_and_checksum SAPFioriFlows.zip "$URL")
 sed "s#let sapFioriFlowsChecksum.*#let sapFioriFlowsChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
 mv tmp.swift Package.swift
 
-echo "Downloading: $ROOT_URL/SAPFoundation/$VERSION/SAPFoundation-$VERSION-Release.xcframework.zip"
-curl -n -L -f $ROOT_URL/SAPFoundation/$VERSION/SAPFoundation-$VERSION-Release.xcframework.zip --output SAPFoundation.zip
-CHECKSUM=$(swift package compute-checksum SAPFoundation.zip)
+URL="$ROOT_URL/SAPFoundation/$VERSION/SAPFoundation-$VERSION-Release.xcframework.zip"
+echo "Downloading: $URL"
+curl -n -L -f "$URL" --output SAPFoundation.zip
+CHECKSUM=$(verify_and_checksum SAPFoundation.zip "$URL")
 sed "s#let sapFoundationChecksum.*#let sapFoundationChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
 mv tmp.swift Package.swift
 
-echo "Downloading: $ROOT_URL/SAPOData/$VERSION/SAPOData-$VERSION-Release.xcframework.zip"
-curl -n -L -f $ROOT_URL/SAPOData/$VERSION/SAPOData-$VERSION-Release.xcframework.zip --output SAPOData.zip
-CHECKSUM=$(swift package compute-checksum SAPOData.zip)
+URL="$ROOT_URL/SAPOData/$VERSION/SAPOData-$VERSION-Release.xcframework.zip"
+echo "Downloading: $URL"
+curl -n -L -f "$URL" --output SAPOData.zip
+CHECKSUM=$(verify_and_checksum SAPOData.zip "$URL")
 sed "s#let sapODataChecksum.*#let sapODataChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
 mv tmp.swift Package.swift
 
-echo "Downloading: $ROOT_URL/SAPOfflineOData/$VERSION/SAPOfflineOData-$VERSION-Release.xcframework.zip"
-curl -n -L -f $ROOT_URL/SAPOfflineOData/$VERSION/SAPOfflineOData-$VERSION-Release.xcframework.zip --output SAPOfflineOData.zip
-CHECKSUM=$(swift package compute-checksum SAPOfflineOData.zip)
+URL="$ROOT_URL/SAPOfflineOData/$VERSION/SAPOfflineOData-$VERSION-Release.xcframework.zip"
+echo "Downloading: $URL"
+curl -n -L -f "$URL" --output SAPOfflineOData.zip
+CHECKSUM=$(verify_and_checksum SAPOfflineOData.zip "$URL")
 sed "s#let sapOfflineODataChecksum.*#let sapOfflineODataChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
 mv tmp.swift Package.swift
 
-echo "Downloading: $ROOT_URL/SAPML/$VERSION/SAPML-$VERSION-Release.xcframework.zip"
-curl -n -L -f $ROOT_URL/SAPML/$VERSION/SAPML-$VERSION-Release.xcframework.zip --output SAPML.zip
-CHECKSUM=$(swift package compute-checksum SAPML.zip)
+URL="$ROOT_URL/SAPML/$VERSION/SAPML-$VERSION-Release.xcframework.zip"
+echo "Downloading: $URL"
+curl -n -L -f "$URL" --output SAPML.zip
+CHECKSUM=$(verify_and_checksum SAPML.zip "$URL")
 sed "s#let sapMLChecksum.*#let sapMLChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
 mv tmp.swift Package.swift
 
