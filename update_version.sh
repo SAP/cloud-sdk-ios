@@ -1,4 +1,8 @@
 #!/bin/zsh
+set -euo pipefail
+
+cleanup() { rm -f tmp.swift *.zip; }
+trap cleanup EXIT
 
 VERSION="26.8.4"
 
@@ -38,7 +42,13 @@ elif [[ "$VERSION" == 26.4* || "$VERSION" == 26.8* || "$VERSION" == 26.11* ]]; t
   sed "s#let root.*#let root = \"$ROOT_URL\"#" Package.swift > tmp.swift
   mv tmp.swift Package.swift
 else
-  echo "ERROR !!!!"
+  echo "ERROR: unrecognised VERSION '$VERSION' — cannot determine ROOT_URL"
+  exit 1
+fi
+
+if [[ -z "$ROOT_URL" ]]; then
+  echo "ERROR: ROOT_URL is empty — aborting"
+  exit 1
 fi
 
 # Update swift-tools-version
@@ -80,7 +90,8 @@ elif [[ "$VERSION" == 6* ]]; then
   sed "s/.*platforms.*/    platforms: [.iOS(.v13)],/" Package.swift > tmp.swift
   mv tmp.swift Package.swift
 else
-  echo "ERROR !!!!"
+  echo "ERROR: unrecognised VERSION '$VERSION' — cannot determine platforms"
+  exit 1
 fi
 
 # Verify a downloaded zip against the Nexus .sha256 sidecar before trusting it.
@@ -106,54 +117,58 @@ verify_and_checksum() {
 }
 
 # Compute checksums
+write_checksum() {
+  local checksum="$1"
+  local key="$2"
+  if [[ -z "$checksum" || ${#checksum} -ne 64 ]]; then
+    echo "ERROR: refusing to write empty or malformed checksum for $key — aborting"
+    exit 1
+  fi
+  sed "s#let ${key}.*#let ${key} = \"$checksum\"#" Package.swift > tmp.swift
+  mv tmp.swift Package.swift
+}
+
 URL="$ROOT_URL/SAPCommon/$VERSION/SAPCommon-$VERSION-Release.xcframework.zip"
 echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPCommon.zip
 CHECKSUM=$(verify_and_checksum SAPCommon.zip "$URL")
-sed "s#let sapCommonChecksum.*#let sapCommonChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
-mv tmp.swift Package.swift
+write_checksum "$CHECKSUM" sapCommonChecksum
 
 URL="$ROOT_URL/SAPFiori/$VERSION/SAPFiori-$VERSION-Release.xcframework.zip"
 echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPFiori.zip
 CHECKSUM=$(verify_and_checksum SAPFiori.zip "$URL")
-sed "s#let sapFioriChecksum.*#let sapFioriChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
-mv tmp.swift Package.swift
+write_checksum "$CHECKSUM" sapFioriChecksum
 
 URL="$ROOT_URL/SAPFioriFlows/$VERSION/SAPFioriFlows-$VERSION-Release.xcframework.zip"
 echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPFioriFlows.zip
 CHECKSUM=$(verify_and_checksum SAPFioriFlows.zip "$URL")
-sed "s#let sapFioriFlowsChecksum.*#let sapFioriFlowsChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
-mv tmp.swift Package.swift
+write_checksum "$CHECKSUM" sapFioriFlowsChecksum
 
 URL="$ROOT_URL/SAPFoundation/$VERSION/SAPFoundation-$VERSION-Release.xcframework.zip"
 echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPFoundation.zip
 CHECKSUM=$(verify_and_checksum SAPFoundation.zip "$URL")
-sed "s#let sapFoundationChecksum.*#let sapFoundationChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
-mv tmp.swift Package.swift
+write_checksum "$CHECKSUM" sapFoundationChecksum
 
 URL="$ROOT_URL/SAPOData/$VERSION/SAPOData-$VERSION-Release.xcframework.zip"
 echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPOData.zip
 CHECKSUM=$(verify_and_checksum SAPOData.zip "$URL")
-sed "s#let sapODataChecksum.*#let sapODataChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
-mv tmp.swift Package.swift
+write_checksum "$CHECKSUM" sapODataChecksum
 
 URL="$ROOT_URL/SAPOfflineOData/$VERSION/SAPOfflineOData-$VERSION-Release.xcframework.zip"
 echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPOfflineOData.zip
 CHECKSUM=$(verify_and_checksum SAPOfflineOData.zip "$URL")
-sed "s#let sapOfflineODataChecksum.*#let sapOfflineODataChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
-mv tmp.swift Package.swift
+write_checksum "$CHECKSUM" sapOfflineODataChecksum
 
 URL="$ROOT_URL/SAPML/$VERSION/SAPML-$VERSION-Release.xcframework.zip"
 echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPML.zip
 CHECKSUM=$(verify_and_checksum SAPML.zip "$URL")
-sed "s#let sapMLChecksum.*#let sapMLChecksum = \"$CHECKSUM\"#" Package.swift > tmp.swift
-mv tmp.swift Package.swift
+write_checksum "$CHECKSUM" sapMLChecksum
 
 # Clean up
 rm *.zip
