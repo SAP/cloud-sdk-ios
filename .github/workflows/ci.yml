@@ -37,18 +37,18 @@ jobs:
         PLATFORM=$(grep 'platforms' Package.swift)
         echo "Detected version: $VERSION"
         echo "Detected platform line: $PLATFORM"
-        if [[ "$VERSION" == 26.11* ]]; then
+        if [[ "$VERSION" == 26.11.* ]]; then
             [[ "$PLATFORM" == *v26* ]] && exit 0
             echo "SDK version 26.11.x requires iOS 26 as minimum deployment target"; exit 1
         elif [[ "$VERSION" == 26.* || "$VERSION" == 25.11* ]]; then
             [[ "$PLATFORM" == *v18* ]] && exit 0
             echo "SDK version $VERSION requires iOS 18 as minimum deployment target"; exit 1
-        elif [[ "$VERSION" == 25.* || "$VERSION" == 24.* ]]; then
+        elif [[ "$VERSION" == 25.* || "$VERSION" == 24.12* ]]; then
             [[ "$PLATFORM" == *v17* ]] && exit 0
             echo "SDK version $VERSION requires iOS 17 as minimum deployment target"; exit 1
-        elif [[ "$VERSION" == 10.* ]]; then
+        elif [[ "$VERSION" == 10.* || "$VERSION" == 24.4.* || "$VERSION" == 24.8.* ]]; then
             [[ "$PLATFORM" == *v16* ]] && exit 0
-            echo "SDK version 10.x requires iOS 16 as minimum deployment target"; exit 1
+            echo "SDK version $VERSION requires iOS 16 as minimum deployment target"; exit 1
         elif [[ "$VERSION" == 9.* ]]; then
             [[ "$PLATFORM" == *v15* ]] && exit 0
             echo "SDK version 9.x requires iOS 15 as minimum deployment target"; exit 1

@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 
-cleanup() { rm -f tmp.swift *.zip; }
+cleanup() { rm -f tmp.swift(N) *.zip(N); }
 trap cleanup EXIT
 
 VERSION="26.8.4"
@@ -33,21 +33,16 @@ elif [[ "$VERSION" == 24.4* ]]; then
   ROOT_URL="https://rbsc.repositories.cloud.sap/nexus3/repository/maven73554900100900008403/ios"
   sed "s#let root.*#let root = \"$ROOT_URL\"#" Package.swift > tmp.swift
   mv tmp.swift Package.swift
-elif [[ "$VERSION" == 24.8* || "$VERSION" == 24.12* || "$VERSION" == 25.4* || "$VERSION" == 25.8* || "$VERSION" == 25.11* || "$VERSION" == 26.1* ]]; then
+elif [[ "$VERSION" == 24.8* || "$VERSION" == 24.12* || "$VERSION" == 25.4* || "$VERSION" == 25.8* || "$VERSION" == 25.11* || "$VERSION" == 26.1.* ]]; then
   ROOT_URL="https://rbsc.repositories.cloud.sap/nexus3/repository/maven73555000100900007915/ios"
   sed "s#let root.*#let root = \"$ROOT_URL\"#" Package.swift > tmp.swift
   mv tmp.swift Package.swift
-elif [[ "$VERSION" == 26.4* || "$VERSION" == 26.8* || "$VERSION" == 26.11* ]]; then
+elif [[ "$VERSION" == 26.4* || "$VERSION" == 26.8* || "$VERSION" == 26.11.* ]]; then
   ROOT_URL="https://rbsc.repositories.cloud.sap/nexus3/repository/maven73554900100900010451/ios"
   sed "s#let root.*#let root = \"$ROOT_URL\"#" Package.swift > tmp.swift
   mv tmp.swift Package.swift
 else
   echo "ERROR: unrecognised VERSION '$VERSION' — cannot determine ROOT_URL"
-  exit 1
-fi
-
-if [[ -z "$ROOT_URL" ]]; then
-  echo "ERROR: ROOT_URL is empty — aborting"
   exit 1
 fi
 
@@ -58,7 +53,7 @@ if [[ "$VERSION" == 9* ]]; then
 elif [[ "$VERSION" == 10* || "$VERSION" == 24.4* || "$VERSION" == 24.8* ]]; then
   sed "s/.*swift-tools-version.*/\/\/ swift-tools-version:5.9/" Package.swift > tmp.swift
   mv tmp.swift Package.swift
-elif [[ "$VERSION" == 24.12* || "$VERSION" == 25.4* || "$VERSION" == 25.8* || "$VERSION" == 25.11* || "$VERSION" == 26.1* || "$VERSION" == 26.4* || "$VERSION" == 26.8* ]]; then
+elif [[ "$VERSION" == 24.12* || "$VERSION" == 25.4* || "$VERSION" == 25.8* || "$VERSION" == 25.11* || "$VERSION" == 26.1.* || "$VERSION" == 26.4* || "$VERSION" == 26.8* || "$VERSION" == 26.11.* ]]; then
   sed "s/.*swift-tools-version.*/\/\/ swift-tools-version:6.0/" Package.swift > tmp.swift
   mv tmp.swift Package.swift
 else
@@ -83,8 +78,11 @@ elif [[ "$VERSION" == 10* || "$VERSION" == 24.4* || "$VERSION" == 24.8* ]]; then
 elif [[ "$VERSION" == 24.12* || "$VERSION" == 25.4* || "$VERSION" == 25.8* ]]; then
   sed "s/.*platforms.*/    platforms: [.iOS(.v17)],/" Package.swift > tmp.swift
   mv tmp.swift Package.swift
-elif [[ "$VERSION" == 25.11* || "$VERSION" == 26.1* || "$VERSION" == 26.4* || "$VERSION" == 26.8* ]]; then
+elif [[ "$VERSION" == 25.11* || "$VERSION" == 26.1.* || "$VERSION" == 26.4* || "$VERSION" == 26.8* ]]; then
   sed "s/.*platforms.*/    platforms: [.iOS(.v18)],/" Package.swift > tmp.swift
+  mv tmp.swift Package.swift
+elif [[ "$VERSION" == 26.11.* ]]; then
+  sed "s/.*platforms.*/    platforms: [.iOS(.v26)],/" Package.swift > tmp.swift
   mv tmp.swift Package.swift
 elif [[ "$VERSION" == 6* ]]; then
   sed "s/.*platforms.*/    platforms: [.iOS(.v13)],/" Package.swift > tmp.swift
@@ -100,18 +98,21 @@ verify_and_checksum() {
   local zipfile="$1"
   local url="$2"
   local expected
-  expected=$(curl -n -L -f --silent --max-time 30 "${url}.sha256" | tr -d '[:space:]')
+  expected=$(curl -n -L -f --silent --max-time 30 "${url}.sha256" | tr -d '[:space:]') || {
+    echo "ERROR: could not fetch .sha256 sidecar for $zipfile — aborting" >&2
+    rm -f "$zipfile"; exit 1
+  }
   if [[ -z "$expected" || ${#expected} -ne 64 ]]; then
-    echo "ERROR: could not fetch .sha256 sidecar for $zipfile — aborting"
-    rm -f "$zipfile" && exit 1
+    echo "ERROR: invalid .sha256 sidecar for $zipfile (got: '$expected') — aborting" >&2
+    rm -f "$zipfile"; exit 1
   fi
   local actual
   actual=$(swift package compute-checksum "$zipfile")
   if [[ "$actual" != "$expected" ]]; then
-    echo "ERROR: checksum mismatch for $zipfile"
-    echo "  expected (Nexus sidecar): $expected"
-    echo "  actual   (local file):   $actual"
-    rm -f "$zipfile" && exit 1
+    echo "ERROR: checksum mismatch for $zipfile" >&2
+    echo "  expected (Nexus sidecar): $expected" >&2
+    echo "  actual   (local file):   $actual" >&2
+    rm -f "$zipfile"; exit 1
   fi
   echo "$actual"
 }
@@ -121,7 +122,7 @@ write_checksum() {
   local checksum="$1"
   local key="$2"
   if [[ -z "$checksum" || ${#checksum} -ne 64 ]]; then
-    echo "ERROR: refusing to write empty or malformed checksum for $key — aborting"
+    echo "ERROR: refusing to write empty or malformed checksum for $key — aborting" >&2
     exit 1
   fi
   sed "s#let ${key}.*#let ${key} = \"$checksum\"#" Package.swift > tmp.swift
@@ -169,6 +170,3 @@ echo "Downloading: $URL"
 curl -n -L -f "$URL" --output SAPML.zip
 CHECKSUM=$(verify_and_checksum SAPML.zip "$URL")
 write_checksum "$CHECKSUM" sapMLChecksum
-
-# Clean up
-rm *.zip
