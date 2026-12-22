@@ -16,9 +16,11 @@ jobs:
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     - name: Create .netrc file with credentials to download binaries from SAP RSBC
+      env:
+        RSBC_PASSWORD: ${{ secrets.RSBC_USER_BASICAUTH_PWD }}
       run: |
         umask 077
-        printf 'machine rbsc.repositories.cloud.sap login 0000202418-iossdk password %s\n' "${{ secrets.RSBC_USER_BASICAUTH_PWD }}" > ~/.netrc
+        printf 'machine rbsc.repositories.cloud.sap login 0000202418-iossdk password %s\n' "$RSBC_PASSWORD" > ~/.netrc
     - name: Reset the complete cache/build directory
       run: swift package reset
     - name: Check download of binary frameworks
