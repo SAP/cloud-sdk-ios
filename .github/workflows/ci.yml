@@ -16,9 +16,11 @@ jobs:
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     - name: Create .netrc file with credentials to download binaries from SAP RSBC
+      env:
+        RSBC_PASSWORD: ${{ secrets.RSBC_USER_BASICAUTH_PWD }}
       run: |
-        echo "machine rbsc.repositories.cloud.sap login 0000202418-iossdk password ${{ secrets.RSBC_USER_BASICAUTH_PWD }}" >> ~/.netrc
-        chmod 600 ~/.netrc
+        umask 077
+        printf 'machine rbsc.repositories.cloud.sap login 0000202418-iossdk password %s\n' "$RSBC_PASSWORD" > ~/.netrc
     - name: Reset the complete cache/build directory
       run: swift package reset
     - name: Check download of binary frameworks
@@ -33,37 +35,31 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     - name: Verify platform
       run: |
-        VERSION=$(cat Package.swift | grep 'let version')
-        PLATFORM=$(cat Package.swift | grep 'platforms')
-        if [[ "$VERSION" == *"\"10"* ]]; then
-            if [[ "$PLATFORM" == *16* ]]; then
-              exit 0
-            else
-              echo "SDK version 10.x requires iOS 16 as minimum deployment target"
-              exit 1
-            fi
-        fi        
-        if [[ "$VERSION" == *"\"9"* ]]; then
-            if [[ "$PLATFORM" == *15* ]]; then
-              exit 0
-            else
-              echo "SDK version 9.x requires iOS 15 as minimum deployment target"
-              exit 1
-            fi
-        fi
-        if [[ "$VERSION" == *"\"7"* || "$VERSION" == *"\"8"* ]]; then
-            if [[ "$PLATFORM" == *14* ]]; then
-              exit 0
-            else
-              echo "SDK version 7.X and 8.X require iOS 14 as minimum deployment target"
-              exit 1
-            fi
-        fi
-        if [[ "$VERSION" == *"\"6"* ]]; then
-            if [[ "$PLATFORM" == *13* ]]; then
-              exit 0
-            else
-              echo "SDK version 6.x requires iOS 13 as minimum deployment target"
-              exit 1
-            fi
+        VERSION=$(grep 'let version' Package.swift | grep -oE '"[^"]+"' | tr -d '"')
+        PLATFORM=$(grep 'platforms' Package.swift)
+        echo "Detected version: $VERSION"
+        echo "Detected platform line: $PLATFORM"
+        if [[ "$VERSION" == 26.11.* ]]; then
+            [[ "$PLATFORM" == *v26* ]] && exit 0
+            echo "SDK version 26.11.x requires iOS 26 as minimum deployment target"; exit 1
+        elif [[ "$VERSION" == 26.* || "$VERSION" == 25.11* ]]; then
+            [[ "$PLATFORM" == *v18* ]] && exit 0
+            echo "SDK version $VERSION requires iOS 18 as minimum deployment target"; exit 1
+        elif [[ "$VERSION" == 25.* || "$VERSION" == 24.12* ]]; then
+            [[ "$PLATFORM" == *v17* ]] && exit 0
+            echo "SDK version $VERSION requires iOS 17 as minimum deployment target"; exit 1
+        elif [[ "$VERSION" == 10.* || "$VERSION" == 24.4.* || "$VERSION" == 24.8.* ]]; then
+            [[ "$PLATFORM" == *v16* ]] && exit 0
+            echo "SDK version $VERSION requires iOS 16 as minimum deployment target"; exit 1
+        elif [[ "$VERSION" == 9.* ]]; then
+            [[ "$PLATFORM" == *v15* ]] && exit 0
+            echo "SDK version 9.x requires iOS 15 as minimum deployment target"; exit 1
+        elif [[ "$VERSION" == 7.* || "$VERSION" == 8.* ]]; then
+            [[ "$PLATFORM" == *v14* ]] && exit 0
+            echo "SDK version 7.x/8.x requires iOS 14 as minimum deployment target"; exit 1
+        elif [[ "$VERSION" == 6.* ]]; then
+            [[ "$PLATFORM" == *v13* ]] && exit 0
+            echo "SDK version 6.x requires iOS 13 as minimum deployment target"; exit 1
+        else
+            echo "ERROR: unrecognised SDK version '$VERSION' — cannot verify platform requirement"; exit 1
         fi
