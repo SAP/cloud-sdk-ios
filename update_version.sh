@@ -53,8 +53,11 @@ if [[ "$VERSION" == 9* ]]; then
 elif [[ "$VERSION" == 10* || "$VERSION" == 24.4* || "$VERSION" == 24.8* ]]; then
   sed "s/.*swift-tools-version.*/\/\/ swift-tools-version:5.9/" Package.swift > tmp.swift
   mv tmp.swift Package.swift
-elif [[ "$VERSION" == 24.12* || "$VERSION" == 25.4* || "$VERSION" == 25.8* || "$VERSION" == 25.11* || "$VERSION" == 26.1.* || "$VERSION" == 26.4* || "$VERSION" == 26.8* || "$VERSION" == 26.11.* ]]; then
+elif [[ "$VERSION" == 24.12* || "$VERSION" == 25.4* || "$VERSION" == 25.8* || "$VERSION" == 25.11* || "$VERSION" == 26.1.* || "$VERSION" == 26.4* || "$VERSION" == 26.8* ]]; then
   sed "s/.*swift-tools-version.*/\/\/ swift-tools-version:6.0/" Package.swift > tmp.swift
+  mv tmp.swift Package.swift
+elif [[ "$VERSION" == 26.11.* ]]; then
+  sed "s/.*swift-tools-version.*/\/\/ swift-tools-version:6.2/" Package.swift > tmp.swift
   mv tmp.swift Package.swift
 else
   sed "s/.*swift-tools-version.*/\/\/ swift-tools-version:5.3/" Package.swift > tmp.swift
