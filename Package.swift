@@ -1,21 +1,21 @@
-// swift-tools-version:6.0
+// swift-tools-version:6.2
 
 import PackageDescription
 
-let version = "26.8.4"
+let version = "26.11.0"
 let root = "https://rbsc.repositories.cloud.sap/nexus3/repository/maven73554900100900010451/ios"
 
-let sapCommonChecksum = "0abaa4f5d89f32d2f9917c68eb723c99d940aa677ea6eb21051545a00bd90aa4"
-let sapFioriChecksum = "1748a5d24b08909a4a44f3f617b4510cfbf29f195728039e59a6102c3c7067a9"
-let sapFioriFlowsChecksum = "bfc9c4b32a3f2921b560f825bf754d8387d05da09473548ff547aaf3e893a159"
-let sapFoundationChecksum = "11758c151459aad810555218ea4682d840cdf97d1988490006f820d88ccedb83"
-let sapODataChecksum = "9eb7e7a186b6042f22e6ae3db2bb20ee9ae6bfc4c0e59017626ac7c6d6acb52c"
-let sapOfflineODataChecksum = "a230367c52004d9b2139778eb154c28b5aa035c0407a6e310c3856ad34f101e3"
-let sapMLChecksum = "c4ba96131ce0d3f61f8f3af86f17aa23f8442b23acb6d92cf85800b057ec199c"
+let sapCommonChecksum = "c5f7a96f9be5b60dc92f001bf2a8a47476d2e42711f938040aae09d7c692035b"
+let sapFioriChecksum = "59cc16d3f27154c5f359169bff13fc67c056780092c483532441fce1051b2b58"
+let sapFioriFlowsChecksum = "2499c247d1df98e7d2ba498b788830ef865adb36aa6ada1dcc715f6ae0de0170"
+let sapFoundationChecksum = "ba6bc4e3b9ec0ac943b371194552088aaf2976a1357cac4ee3cbaeb08c92efc7"
+let sapODataChecksum = "665d6e85d24b3ecb83d350ee795fb5fb7ee238a8dde1b8fd93210940ce931063"
+let sapOfflineODataChecksum = "cc60608119bd84b3c3b149f29bcf07099dd17527ebd2c77c1f417ca71851610b"
+let sapMLChecksum = "f9c627ef9f654945ddf5c8cfaf5e0ac4a5818be652e9187a597ca1878b6a5f0f"
 
 let package = Package(
     name: "cloud-sdk-ios",
-    platforms: [.iOS(.v18)],
+    platforms: [.iOS(.v26)],
     products: [
         // Products define the executables and libraries produced by a package, and make them visible to other packages.
         .library(
