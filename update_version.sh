@@ -4,7 +4,7 @@ set -euo pipefail
 cleanup() { rm -f tmp.swift(N) *.zip(N); }
 trap cleanup EXIT
 
-VERSION="26.8.4"
+VERSION="26.8.5"
 
 # Update ROOT_URL
 ROOT_URL=""
